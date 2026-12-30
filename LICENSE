@@ -1,24 +1,14 @@
-Copyright (c) 2026 Omar Cazzaniga
+Dimora
+Copyright (c) 2026 Omar Cazzaniga. Tutti i diritti riservati.
 
-All Rights Reserved.
+Il codice sorgente, il progetto grafico e i contenuti originali di questa
+applicazione sono di proprieta' esclusiva dell'autore. Nessuna parte puo'
+essere copiata, modificata, ridistribuita, pubblicata o venduta, in tutto o in
+parte, senza il permesso scritto dell'autore.
 
-This software and its associated source code, documentation, and related
-files (collectively, the "Software") are the proprietary and confidential
-property of Omar Cazzaniga.
+La pubblicazione dell'applicazione online non concede a terzi alcun diritto
+di utilizzo del codice o dei contenuti.
 
-No part of the Software may be copied, reproduced, distributed, published,
-displayed, modified, created into derivative works, transmitted, or used
-in any form or by any means — electronic, mechanical, photocopying,
-recording, or otherwise — without the prior written permission of the
-copyright holder.
-
-Unauthorized use, reproduction, or distribution of this Software, or any
-portion of it, may result in severe civil and criminal penalties, and
-will be prosecuted to the maximum extent possible under applicable law.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
-THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
+Librerie e risorse di terzi incluse nell'applicazione (ad esempio le icone
+Fluent Emoji 3D di Microsoft e qrcode-generator di Kazuhiko Arase, entrambe con
+licenza MIT) restano soggette alle rispettive licenze.
