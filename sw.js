@@ -1,89 +1,27 @@
-/*
-  Gestionale Taxi
-  Copyright (c) 2026 Omar Cazzaniga. Tutti i diritti riservati. All Rights Reserved.
-  Software proprietario: è vietato copiarlo, riprodurlo, modificarlo, distribuirlo o usarlo,
-  in tutto o in parte, senza il permesso scritto dell'autore. Licenza completa nel file LICENSE.
-*/
-/* Gestionale Taxi — Service Worker
-   Alza il numero di versione quando cambi index.html o gli asset,
-   così il vecchio cache viene ripulito e i client prendono la nuova versione. */
-const VERSION = 'taxiprova-v45';
-const SHELL_CACHE = 'shell-' + VERSION;
-const RUNTIME_CACHE = 'runtime-' + VERSION;
+// Service worker dell'app Dimora: fa funzionare l'app anche senza connessione
+const VERSIONE = 'dimora-v25';
+const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
-// File "guscio" dell'app, precaricati all'installazione: bastano per aprirla offline.
-const SHELL = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './supabase.min.js',
-  './icon-192.png?v=2',
-  './icon-512.png?v=2',
-  './icon-maskable-512.png?v=2',
-  './apple-touch-icon.png?v=2',
-  './modelli/corrispettivi-pagina-1.png',        // modelli del registro corrispettivi: servono anche offline
-  './modelli/corrispettivi-intestazione-1.png'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(SHELL_CACHE)
-      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))  // sempre dal server, mai dalla memoria del browser
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSIONE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting()));
 });
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(
-      // Tolgo solo le MIE cassette vecchie (shell-taxi31…, runtime-taxi31…): quelle della versione di prova,
-      // che vive sullo stesso indirizzo omarluca.github.io, non le tocco.
-      keys.filter((k) => /^(shell|runtime)-taxiprova-/.test(k) && k !== SHELL_CACHE && k !== RUNTIME_CACHE)
-          .map((k) => caches.delete(k))
-    )).then(() => self.clients.claim())
-  );
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSIONE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;                 // POST/PUT ecc. → rete diretta
-
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
   const url = new URL(req.url);
-
-  // Supabase (auth + database): SEMPRE rete, mai cache. Offline fallisce e l'app
-  // continua coi dati locali, com'è già progettata.
-  if (url.hostname.endsWith('.supabase.co')) return;
-
-  // Navigazioni (apertura pagina): la pagina arriva SUBITO dalla memoria del telefono (così il logo
-  // d'avvio non sparisce e l'app si apre anche con poco segnale) e intanto la riscarico in sottofondo.
-  // Quando carichi una versione nuova e alzi VERSION qui sopra, la vedi dalla riapertura successiva.
+  // i dati di Supabase non si mettono mai in cache
+  if (url.hostname.endsWith('supabase.co') || url.hostname.endsWith('supabase.in') || url.hostname.includes('openfoodfacts')) return;
+  // pagina: prima la rete, se manca la copia salvata
   if (req.mode === 'navigate') {
-    event.respondWith((async () => {
-      const cached = await caches.match('./index.html');
-      const rete = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(SHELL_CACHE).then((c) => c.put('./index.html', copy));
-        }
-        return res;
-      });
-      if (cached) { event.waitUntil(rete.catch(() => {})); return cached; }
-      return rete.catch(() => caches.match('./index.html'));
-    })());
+    e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(VERSIONE).then((ca) => ca.put('./index.html', c)); return r; }).catch(() => caches.match('./index.html')));
     return;
   }
-
-  // Tutto il resto (asset locali + librerie CDN): cache-first, con aggiornamento in rete.
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetching = fetch(req).then((res) => {
-        if (res && res.status === 200 && (res.type === 'basic' || res.type === 'cors')) {
-          const copy = res.clone();
-          caches.open(RUNTIME_CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || fetching;
-    })
-  );
+  // librerie, font e icone: la copia salvata, aggiornata in background
+  e.respondWith(caches.match(req).then((hit) => {
+    const net = fetch(req).then((r) => { if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(VERSIONE).then((ca) => ca.put(req, c)); } return r; }).catch(() => hit);
+    return hit || net;
+  }));
 });
