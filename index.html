@@ -2675,7 +2675,7 @@ V.mese = async () => {
   const tile = (c) => {
     const st = catStile(c), sp = spesoCat[c.id] || 0, b = bud.find((x) => x.categoria_id === c.id);
     const pct = b ? Math.min(100, Math.round((sp / b.importo_mensile) * 100)) : null;
-    return `<button class="tile" style="--c:${st.colore}" onclick="A.tasti('${c.id}')" aria-label="Segna una spesa in ${esc(c.nome)}">
+    return `<button class="tile" style="--c:${st.colore}" onclick="go('categoria/${c.id}')" aria-label="Vedi ${esc(c.nome)}">
       <span class="cic">${i3d(st.icona, 2.35)}</span><span class="tile-n">${esc(c.nome)}</span><span class="tile-v ${sp ? '' : 'muted'}">${eur(sp)}</span>
       ${pct != null ? `<span class="bar"><span style="width:${pct}%;${pct >= 100 ? 'background:var(--danger)' : ''}"></span></span>` : ''}</button>`;
   };
@@ -2771,6 +2771,27 @@ A.movAnnulla = async (id) => {
   render();
 };
 
+/* ---------------- una categoria: pagamenti fissi + movimenti del mese ---------------- */
+V.categoria = async (id) => {
+  const c = byId(S.cat, id);
+  if (!c) return `${topbar('Categoria', 'mese')}<div class="card empty">Categoria non trovata</div>`;
+  const da = S.mese, a = monthEnd(S.mese), ids = [c.id, ...catFigli(c.id).map((f) => f.id)];
+  const [mov, voci] = await Promise.all([movimentiPeriodo(da, a),
+    q(sb.from('voci').select('*').eq('casa_id', S.casaId).in('categoria_id', ids).neq('stato', 'archiviata').order('nome'))]);
+  const lista = mov.filter((p) => ids.includes(p.categoria_id));
+  const scad = voci.length ? await q(sb.from('scadenze').select('voce_id,data,importo_previsto').in('voce_id', voci.map((v) => v.id)).eq('stato', 'da_pagare').gte('data', today()).order('data')) : [];
+  const prossima = (v) => scad.find((x) => x.voce_id === v.id);
+  const tot = sum(lista.filter((p) => p.tipo === 'uscita'), (p) => p.importo), totE = sum(lista.filter((p) => p.tipo === 'entrata'), (p) => p.importo);
+  const rigaVoce = (v) => { const n = prossima(v); return `<a class="item" href="#/voce/${v.id}">${catIco(byId(S.cat, v.categoria_id), 2.1)}<span class="grow"><span class="bold">${esc(v.nome)}</span>${v.stato === 'pausa' ? ' <span class="tag">in pausa</span>' : ''}<br><span class="small muted">${esc(FREQ[v.frequenza] || '')}${n ? ' · prossima ' + fmtD(n.data) : ''}</span></span><span class="bold nowrap">${eur(v.importo_stimato)}</span></a>`; };
+  return `${topbar(c.nome, 'mese', `${eur(tot)} spesi in ${MESI[+da.slice(5, 7) - 1]}`)}
+  ${meseNav()}
+  <div class="stack-l">
+    ${voci.length ? `<div class="stack"><h2 class="h2s">Pagamenti fissi</h2><div class="card list">${voci.map(rigaVoce).join('')}</div></div>` : ''}
+    <div class="stack"><h2 class="h2s">Questo mese</h2>
+      ${lista.length ? `<div class="card list">${lista.map(rigaMov).join('')}</div>${totE ? `<div class="tiny muted" style="text-align:right">Entrate: ${eur(totE)}</div>` : ''}` : '<div class="card empty">Ancora niente in questo mese</div>'}</div>
+  </div>`;
+};
+
 /* ---------------- movimenti raggruppati per giorno ---------------- */
 V.movimenti = async (filtro = 'tutti') => {
   const da = S.mese, a = monthEnd(S.mese);
@@ -2814,6 +2835,7 @@ A.tasti = (catId, tipo = 'uscita') => {
       ? `<button class="key key-ok" onclick="A.kSalva()" aria-label="Salva">${icon('check', 26)}</button>`
       : `<button class="key ${/[⌫+−]/.test(k) ? 'key-op' : ''}" onclick="A.k('${k}')">${k}</button>`).join('')}</div>`);
   kDisegna();
+  if (!catId) A.kCat(); /* dal pulsante Aggiungi si parte scegliendo la categoria */
 };
 function kCalcola() {
   const e = S.tmp.k.expr.replace(/[+−]$/, '');
