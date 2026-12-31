@@ -7,7 +7,7 @@
 /* Gestionale Taxi — Service Worker
    Alza il numero di versione quando cambi index.html o gli asset,
    così il vecchio cache viene ripulito e i client prendono la nuova versione. */
-const VERSION = 'taxiprova-v45';
+const VERSION = 'taxiprova-v46';
 const SHELL_CACHE = 'shell-' + VERSION;
 const RUNTIME_CACHE = 'runtime-' + VERSION;
 
